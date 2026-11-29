@@ -962,7 +962,18 @@
       if (senderId === localPeerId) return;
 
       const sep2 = headStr.indexOf("|", sep1 + 1);
-      const audioOffset = (sep2 > sep1 && sep2 < 52) ? (sep2 + 1) : (sep1 + 1);
+      let seq = 0;
+      let audioOffset = sep1 + 1;
+      if (sep2 > sep1 && sep2 < 52) {
+        const parsedSeq = parseInt(headStr.substring(sep1 + 1, sep2), 10);
+        if (!isNaN(parsedSeq)) seq = parsedSeq;
+        audioOffset = sep2 + 1;
+      }
+      if (seq > 0) {
+        const lastSeq = lastPlayedSeqByPeer[senderId] || 0;
+        if (lastSeq > 0 && seq <= lastSeq && (lastSeq - seq) < 5000) return;
+        lastPlayedSeqByPeer[senderId] = seq;
+      }
       const adpcm = bytes.subarray(audioOffset);
       if (adpcm.length < 4) return;
 

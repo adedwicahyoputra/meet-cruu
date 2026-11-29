@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versionName": "3.5.0",
-  "changelog": "Perbaikan mikrofon stabil anti-putus-putus ala GameBoard/WebRTC: Hardware Acoustic Echo Cancellation (AEC), Voice Communication Pipeline, Adaptive Jitter Buffer Cushion, dan Wi-Fi High-Performance Lock.",
+  "versionCode": 12,
+  "versionName": "3.6.0",
+  "changelog": "Menerapkan konfigurasi mikrofon asli Google Meet (base.apk WebRtcAudioRecord): Native Hardware Sample Rate 48 kHz Fast Path, callback 10ms, AEC + NS tanpa hardware AGC pemotong suara, thread pengirim jaringan terpisah dari mikrofon, serta perbaikan bug duplikat paket di Windows.",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }
