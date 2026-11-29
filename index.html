@@ -128,6 +128,14 @@
       Rapat baru
     </button>
 
+    <section id="saved-rooms-section" aria-label="Ruang rapat tersimpan" style="display:none; margin-top: 16px;">
+      <div class="field-label" style="margin-bottom: 4px;">Ruang rapat tersimpan (Ketuk langsung masuk)</div>
+      <div style="color: #8B949E; font-size: 13px; margin-bottom: 8px;">
+        Ruang tetap tersimpan permanen dengan kode yang sama sampai Anda menghapusnya.
+      </div>
+      <div id="saved-rooms-list"></div>
+    </section>
+
     <label class="field-label" for="et-code" style="margin-top: 14px;">Atau gabung dengan kode rapat</label>
     <input type="text" id="et-code" placeholder="Contoh: abc-defg-hij" aria-label="Kode rapat untuk bergabung" />
 
@@ -357,12 +365,30 @@
     let gateEnvelope = 0.0;
     let agcGain = 1.35;
 
+    let savedRoomsList = [];
+
     window.onload = function () {
       try {
         const savedName = localStorage.getItem("mc_ios_name") || "";
         const savedRooms = JSON.parse(localStorage.getItem("mc_ios_rooms") || "[]");
         if (savedName) document.getElementById("et-name").value = savedName;
         savedRooms.forEach(r => createdRoomsByMe.add(r));
+
+        const rawSaved = JSON.parse(localStorage.getItem("mc_ios_saved_rooms_v1") || "[]");
+        if (Array.isArray(rawSaved)) {
+          savedRoomsList = rawSaved.filter(r => r && r.code).map(r => ({
+            code: normalizeCode(r.code),
+            label: (r.label || "").trim() || ("Ruang " + normalizeCode(r.code)),
+            isHost: !!r.isHost || createdRoomsByMe.has(normalizeCode(r.code))
+          }));
+        }
+        createdRoomsByMe.forEach(c => {
+          const nc = normalizeCode(c);
+          if (nc && !savedRoomsList.some(r => r.code === nc)) {
+            savedRoomsList.push({ code: nc, label: "Ruang " + nc, isHost: true });
+          }
+        });
+        renderSavedRooms();
       } catch (_) {}
     };
 
@@ -370,7 +396,112 @@
       try {
         localStorage.setItem("mc_ios_name", currentDisplayName);
         localStorage.setItem("mc_ios_rooms", JSON.stringify(Array.from(createdRoomsByMe)));
+        localStorage.setItem("mc_ios_saved_rooms_v1", JSON.stringify(savedRoomsList));
       } catch (_) {}
+    }
+
+    function upsertSavedRoom(code, customLabel, isHost) {
+      const norm = normalizeCode(code);
+      if (!norm) return;
+      if (isHost) createdRoomsByMe.add(norm);
+      const idx = savedRoomsList.findIndex(r => r.code === norm);
+      if (idx >= 0) {
+        const existing = savedRoomsList[idx];
+        existing.isHost = existing.isHost || isHost;
+        if (customLabel && customLabel.trim()) existing.label = customLabel.trim();
+        savedRoomsList.splice(idx, 1);
+        savedRoomsList.unshift(existing);
+      } else {
+        const lbl = (customLabel && customLabel.trim()) ? customLabel.trim() : ("Ruang " + norm);
+        savedRoomsList.unshift({ code: norm, label: lbl, isHost: !!isHost });
+      }
+      saveProfile();
+      renderSavedRooms();
+    }
+
+    function renderSavedRooms() {
+      const sec = document.getElementById("saved-rooms-section");
+      const listEl = document.getElementById("saved-rooms-list");
+      if (!sec || !listEl) return;
+      if (!savedRoomsList.length) {
+        sec.style.display = "none";
+        listEl.innerHTML = "";
+        return;
+      }
+      sec.style.display = "block";
+      listEl.innerHTML = "";
+      savedRoomsList.forEach(room => {
+        const wrap = document.createElement("div");
+        wrap.style.marginBottom = "12px";
+        const roleStr = room.isHost ? "Penyelenggara (Host)" : "Peserta";
+
+        const btnEnter = document.createElement("button");
+        btnEnter.type = "button";
+        btnEnter.className = "btn";
+        btnEnter.style.background = room.isHost ? "#163A5F" : "#1B2A22";
+        btnEnter.style.marginBottom = "4px";
+        btnEnter.textContent = room.label + " • Kode: " + room.code + " (" + roleStr + ")";
+        btnEnter.setAttribute("aria-label", "Masuk ruang " + room.label + ", kode " + room.code + ", sebagai " + roleStr + ". Ketuk dua kali untuk langsung masuk tanpa mengetik kode.");
+        btnEnter.onclick = function () {
+          const name = document.getElementById("et-name").value.trim();
+          if (!name) {
+            announceVoiceOver("Mohon isi nama Anda terlebih dahulu.");
+            document.getElementById("et-name").focus();
+            return;
+          }
+          currentDisplayName = name;
+          currentRoomCode = room.code;
+          currentIsHost = room.isHost || createdRoomsByMe.has(room.code);
+          upsertSavedRoom(room.code, room.label, currentIsHost);
+          openGreenroom();
+        };
+        wrap.appendChild(btnEnter);
+
+        const row = document.createElement("div");
+        row.style.display = "flex";
+        row.style.gap = "6px";
+
+        const mkSmallBtn = (text, aria, bg, onClick) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn";
+          b.style.flex = "1";
+          b.style.padding = "8px 6px";
+          b.style.fontSize = "13px";
+          b.style.minHeight = "40px";
+          b.style.marginBottom = "0";
+          b.style.background = bg;
+          b.textContent = text;
+          b.setAttribute("aria-label", aria);
+          b.onclick = onClick;
+          return b;
+        };
+
+        row.appendChild(mkSmallBtn("Salin kode", "Salin kode ruang " + room.label, "#21262D", function () {
+          try { navigator.clipboard.writeText(room.code); } catch (_) {}
+          announceVoiceOver("Kode ruang " + room.label + ", " + room.code + ", disalin.");
+        }));
+        row.appendChild(mkSmallBtn("Ubah nama", "Ubah nama ruang " + room.label, "#21262D", function () {
+          const nl = prompt("Ubah nama ruang (" + room.code + "):", room.label);
+          if (nl !== null) {
+            room.label = nl.trim() || ("Ruang " + room.code);
+            saveProfile();
+            renderSavedRooms();
+            announceVoiceOver("Nama ruang diubah menjadi " + room.label);
+          }
+        }));
+        row.appendChild(mkSmallBtn("Hapus", "Hapus ruang " + room.label, "#6E1E1E", function () {
+          if (confirm("Hapus ruang \"" + room.label + "\" (" + room.code + ") dari daftar tersimpan?")) {
+            savedRoomsList = savedRoomsList.filter(x => x.code !== room.code);
+            createdRoomsByMe.delete(room.code);
+            saveProfile();
+            renderSavedRooms();
+            announceVoiceOver("Ruang " + room.label + " dihapus.");
+          }
+        }));
+        wrap.appendChild(row);
+        listEl.appendChild(wrap);
+      });
     }
 
     function playEarcon(fileName) {
@@ -429,22 +560,24 @@
 
     function startInstantNewMeeting() {
       closeModal("modal-new-meeting");
+      const customLabel = prompt("Beri nama ruang rapat (opsional, misal: Rapat Rutin). Ruang akan tersimpan permanen sampai dihapus:", "");
+      if (customLabel === null) return;
       const code = generateGoogleMeetCode();
-      createdRoomsByMe.add(code);
       currentRoomCode = code;
       currentIsHost = true;
-      saveProfile();
+      upsertSavedRoom(code, customLabel, true);
       playEarcon("Vf6.wav");
       openGreenroom();
     }
 
     function createAndShareNewMeeting() {
       closeModal("modal-new-meeting");
+      const customLabel = prompt("Beri nama ruang rapat (opsional, misal: Rapat Rutin). Ruang akan tersimpan permanen sampai dihapus:", "");
+      if (customLabel === null) return;
       const code = generateGoogleMeetCode();
-      createdRoomsByMe.add(code);
       currentRoomCode = code;
       currentIsHost = true;
-      saveProfile();
+      upsertSavedRoom(code, customLabel, true);
       playEarcon("Vf6.wav");
       shareCurrentRoomCode();
       openGreenroom();
@@ -466,7 +599,7 @@
       currentDisplayName = name;
       currentRoomCode = code;
       currentIsHost = createdRoomsByMe.has(code);
-      saveProfile();
+      upsertSavedRoom(code, "", currentIsHost);
       openGreenroom();
     }
 

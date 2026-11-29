@@ -1,7 +1,7 @@
 {
-  "versionCode": 12,
-  "versionName": "3.6.0",
-  "changelog": "Menerapkan konfigurasi mikrofon asli Google Meet (base.apk WebRtcAudioRecord): Native Hardware Sample Rate 48 kHz Fast Path, callback 10ms, AEC + NS tanpa hardware AGC pemotong suara, thread pengirim jaringan terpisah dari mikrofon, serta perbaikan bug duplikat paket di Windows.",
+  "versionCode": 13,
+  "versionName": "3.7.0",
+  "changelog": "Fitur baru Ruang Rapat Permanen (Tersimpan): buat ruang dengan nama sendiri dan kode tetap sama selamanya sampai dihapus, cukup sekali ketuk untuk langsung masuk tanpa mengetik kode lagi, dilengkapi tombol Salin kode, Ubah nama, dan Hapus ruang di Android, Windows, dan iPhone.",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }
