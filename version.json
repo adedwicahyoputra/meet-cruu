@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "3.13.0",
-  "changelog": "Audio Bot Musik 48 kHz STEREO HD Ringan (384 kbps / 4x lebih ringan dari raw PCM, mulus di HP & server Cloud) + tombol Mikrofon Bot (Aktif/Bisu) dan Tes Suara Bot (Nada Chime) langsung di jendela MeetCruuBot.",
+  "versionCode": 20,
+  "versionName": "3.14.0",
+  "changelog": "Perbaikan 4 bug utama di Android, Windows, dan iPhone: (1) Pesan chat baru langsung muncul real-time tanpa perlu tutup-buka menu pesan, (2) Jumlah peserta 100% akurat dengan heartbeat 8 detik & pembersihan otomatis peserta keluar/duplikat, (3) Suara TTS pemberitahuan buatan dihapus total, (4) Pesan chat baru langsung dibacakan oleh pembaca layar bawaan perangkat (TalkBack, NVDA, VoiceOver).",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }

@@ -518,18 +518,45 @@
       } catch (_) {}
     }
 
-    function announceVoiceOver(text) {
+    function announceVoiceOver(text, speakScreenReader) {
+      // Tanpa TTS buatan (speechSynthesis dihapus): hanya perbarui aria-live saat pesan chat baru masuk
+      // agar VoiceOver bawaan iPhone membacakan pesan secara otomatis!
       const b = document.getElementById("live-banner");
-      if (b) b.textContent = text;
-      try {
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = "id-ID";
-          u.rate = 1.08;
-          window.speechSynthesis.speak(u);
+      if (b) {
+        if (speakScreenReader) {
+          b.setAttribute("aria-live", "assertive");
+          b.textContent = "";
+          setTimeout(() => { b.textContent = text; }, 30);
+        } else {
+          b.setAttribute("aria-live", "off");
+          b.textContent = text;
         }
-      } catch (_) {}
+      }
+    }
+
+    let presenceHeartbeatTimer = null;
+    function startPresenceHeartbeat() {
+      if (presenceHeartbeatTimer) clearInterval(presenceHeartbeatTimer);
+      let tick = 0;
+      presenceHeartbeatTimer = setInterval(() => {
+        if (!isRunning) {
+          clearInterval(presenceHeartbeatTimer);
+          presenceHeartbeatTimer = null;
+          return;
+        }
+        tick++;
+        if (tick % 2 === 0) broadcastSignal("HEARTBEAT", "");
+        const cutoff = Date.now() - 22000;
+        let changed = false;
+        Object.keys(participants).forEach(id => {
+          const item = participants[id];
+          if (item && !item.isLocal && item.lastSeen && item.lastSeen < cutoff) {
+            delete participants[id];
+            changed = true;
+          }
+        });
+        if (changed) refreshMeetingUI();
+      }, 4000);
     }
 
     function showScreen(id) {
@@ -675,6 +702,7 @@
 
       startWebAudio48kEngine();
       startMqttWebSocketEngine();
+      startPresenceHeartbeat();
 
       playEarcon("Yn3.wav");
       announceVoiceOver(
@@ -933,6 +961,24 @@
 
       if (pktRoom !== currentRoomCode || peerId === localPeerId) return;
 
+      if (type === "LEAVE") {
+        if (participants[peerId]) {
+          delete participants[peerId];
+          playEarcon("5eb.ogg");
+          announceVoiceOver(peerName + " keluar dari rapat.", false);
+          refreshMeetingUI();
+        }
+        return;
+      }
+
+      // Hapus duplikat/peserta hantu dengan nama yang sama
+      Object.keys(participants).forEach(id => {
+        const ex = participants[id];
+        if (ex && !ex.isLocal && id !== peerId && ex.name.toLowerCase() === peerName.toLowerCase()) {
+          delete participants[id];
+        }
+      });
+
       const isNew = !participants[peerId];
       if (isNew) {
         participants[peerId] = {
@@ -942,30 +988,26 @@
           isLocal: false,
           isMuted: peerIsMuted,
           isHandRaised: false,
-          handRaisedTimestamp: 0
+          handRaisedTimestamp: 0,
+          lastSeen: Date.now()
         };
       }
       const p = participants[peerId];
       p.name = peerName;
       p.isHost = peerIsHost;
       p.isMuted = peerIsMuted;
+      p.lastSeen = Date.now();
 
       if (type === "JOIN") {
         if (isNew) {
           playEarcon("q1w.ogg");
-          announceVoiceOver(peerName + " bergabung ke rapat. Total " + Object.keys(participants).length + " orang.");
-          broadcastSignal("STATE_SYNC", "");
+          announceVoiceOver(peerName + " bergabung ke rapat. Total " + Object.keys(participants).length + " orang.", false);
         }
-      } else if (type === "STATE_SYNC") {
+        broadcastSignal("STATE_SYNC", "");
+      } else if (type === "STATE_SYNC" || type === "HEARTBEAT") {
         if (isNew) {
           playEarcon("q1w.ogg");
-          announceVoiceOver(peerName + " bergabung ke rapat. Total " + Object.keys(participants).length + " orang.");
-        }
-      } else if (type === "LEAVE") {
-        if (participants[peerId]) {
-          delete participants[peerId];
-          playEarcon("5eb.ogg");
-          announceVoiceOver(peerName + " keluar dari rapat.");
+          announceVoiceOver(peerName + " bergabung ke rapat. Total " + Object.keys(participants).length + " orang.", false);
         }
       } else if (type === "HAND") {
         if (p.isHandRaised !== peerHand) {
@@ -984,7 +1026,7 @@
         chatMessages.push({ senderName: peerName, text: payload, ts: Date.now() });
         renderChatList();
         playEarcon("3kJ.wav");
-        announceVoiceOver("Pesan dari " + peerName + ": " + payload);
+        announceVoiceOver("Pesan dari " + peerName + ": " + payload, true);
       } else if (type === "HOST_MUTE_ALL") {
         if (!currentIsHost && !isMicMuted) {
           isMicMuted = true;
