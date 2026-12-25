@@ -1,7 +1,7 @@
 {
-  "versionCode": 20,
-  "versionName": "3.14.0",
-  "changelog": "Perbaikan 4 bug utama di Android, Windows, dan iPhone: (1) Pesan chat baru langsung muncul real-time tanpa perlu tutup-buka menu pesan, (2) Jumlah peserta 100% akurat dengan heartbeat 8 detik & pembersihan otomatis peserta keluar/duplikat, (3) Suara TTS pemberitahuan buatan dihapus total, (4) Pesan chat baru langsung dibacakan oleh pembaca layar bawaan perangkat (TalkBack, NVDA, VoiceOver).",
+  "versionCode": 21,
+  "versionName": "3.15.0",
+  "changelog": "Suara dan pesan tidak lagi hilang saat mikrofon menyala. Beberapa orang bisa bicara bersamaan. Kalau internet putus, aplikasi menyambung ulang sendiri dan memberi tahu. Pesan baru dibacakan pembaca layar di Windows. Orang yang keluar langsung hilang dari daftar, dan dua orang bernama sama tetap dihitung dua. Celah keamanan di versi iPhone sudah ditutup. Semua peserta sebaiknya memperbarui.",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }

@@ -27,6 +27,11 @@
       font-weight: 600;
       color: #58A6FF;
     }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    h1:focus, h2:focus { outline: none; }
     .screen { display: none; }
     .screen.active { display: block; }
     label.field-label {
@@ -111,7 +116,7 @@
   <!-- HALAMAN 1: BERANDA MEET CRUU (EDISI IPHONE / IOS VOICEOVER)           -->
   <!-- ===================================================================== -->
   <main id="screen-home" class="screen active" role="main">
-    <h1 role="heading" aria-level="1">Meet Cruu</h1>
+    <h1 tabindex="-1" role="heading" aria-level="1">Meet Cruu</h1>
     <div class="dev-credit" aria-label="Meet Cruu, dikembangkan oleh Ade masih care, Developer.">
       Dikembangkan oleh Ade masih care • Developer
     </div>
@@ -153,7 +158,7 @@
   <!-- HALAMAN 2: PERSIAPAN MASUK (GREENROOM GOOGLE MEET)                    -->
   <!-- ===================================================================== -->
   <section id="screen-greenroom" class="screen" role="region" aria-label="Persiapan sebelum masuk rapat">
-    <h1 id="gr-title" role="heading" aria-level="1">Rapat</h1>
+    <h1 tabindex="-1" id="gr-title" role="heading" aria-level="1">Rapat</h1>
     <div id="gr-sub" class="dev-credit">Siap bergabung ke rapat</div>
 
     <button
@@ -197,12 +202,12 @@
   <!-- HALAMAN 3: RUANG RAPAT UTAMA (TERSAMBUNG KE ANDROID & WINDOWS)        -->
   <!-- ===================================================================== -->
   <section id="screen-meeting" class="screen" role="region" aria-label="Ruang Rapat Meet Cruu">
-    <h1 id="mt-title" role="heading" aria-level="1">Rapat</h1>
+    <h1 tabindex="-1" id="mt-title" role="heading" aria-level="1">Rapat</h1>
     <div id="mt-stats" style="color: #8B949E; font-size: 15px; margin: 2px 0 12px 0;">
       1 orang dalam panggilan • 0 angkat tangan
     </div>
 
-    <div id="live-banner" class="live-banner" role="status" aria-live="assertive" aria-atomic="true">
+    <div id="live-banner" class="live-banner">
       Menyambungkan ke panggilan...
     </div>
 
@@ -294,16 +299,16 @@
   </section>
 
   <!-- DIALOG MENU RAPAT BARU -->
-  <div id="modal-new-meeting" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Rapat baru">
-    <h2 role="heading" aria-level="2">Rapat baru</h2>
+  <div id="modal-new-meeting" class="modal-overlay" role="dialog" aria-label="Rapat baru">
+    <h2 tabindex="-1" role="heading" aria-level="2">Rapat baru</h2>
     <button type="button" class="btn btn-blue" onclick="startInstantNewMeeting()">Mulai rapat instan</button>
     <button type="button" class="btn btn-green" onclick="createAndShareNewMeeting()">Dapatkan info gabung untuk dibagikan</button>
     <button type="button" class="btn" onclick="closeModal('modal-new-meeting')">Batal</button>
   </div>
 
   <!-- DIALOG PESAN DALAM PANGGILAN -->
-  <div id="modal-chat" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Pesan dalam panggilan">
-    <h2 role="heading" aria-level="2">Pesan dalam panggilan</h2>
+  <div id="modal-chat" class="modal-overlay" role="dialog" aria-label="Pesan dalam panggilan">
+    <h2 tabindex="-1" role="heading" aria-level="2">Pesan dalam panggilan</h2>
     <div id="chat-list" style="margin: 12px 0;"></div>
     <label class="field-label" for="et-chat">Ketik pesan untuk semua peserta</label>
     <input type="text" id="et-chat" placeholder="Ketik pesan..." />
@@ -312,11 +317,14 @@
   </div>
 
   <!-- DIALOG DAFTAR ORANG DALAM PANGGILAN -->
-  <div id="modal-people" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Orang dalam panggilan">
-    <h2 id="people-title" role="heading" aria-level="2">Orang dalam panggilan</h2>
+  <div id="modal-people" class="modal-overlay" role="dialog" aria-label="Orang dalam panggilan">
+    <h2 tabindex="-1" id="people-title" role="heading" aria-level="2">Orang dalam panggilan</h2>
     <div id="people-list" style="margin: 12px 0;"></div>
     <button type="button" class="btn" onclick="closeModal('modal-people')">Tutup</button>
   </div>
+
+  <!-- Satu-satunya wilayah yang dibacakan otomatis oleh VoiceOver -->
+  <div id="sr-live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
 
   <script>
     // =========================================================================
@@ -324,7 +332,7 @@
     // 100% Kompatibel dengan MeetCruu.apk (Android) & MeetCruu.exe (Windows)
     // =========================================================================
     const SAMPLE_RATE = 16000;
-    const FRAME_SAMPLES = 1280; // 40ms @ 32kHz = 128 kbps IMA ADPCM (whatsapp-access-0.6.9 rawMicrophone)
+    const FRAME_SAMPLES = 1280; // 80 ms @ 16 kHz = 12,5 paket per detik, dibagi ke dua sambungan
     const INDEX_TABLE = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
     const STEP_TABLE = [
       7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45,
@@ -347,16 +355,21 @@
     let isRunning = false;
     let isMicMuted = false;
     let audioSeqCounter = 1;
-    let lastPlayedSeqByPeer = {};
+    let lastPlayedSeqByPeer = Object.create(null);
 
-    let participants = {};
+    let participants = Object.create(null);
     let chatMessages = [];
 
-    let wsClient = null;
+    let sigLink = null;          // sinyal, chat, dan penerima suara
+    let voiceLinks = [];         // dua sambungan khusus kirim suara (server membatasi paket per sambungan)
+    let everConnected = false;
+    let connectTimer = null;
+    let lastInviteIdAt = 0;
     let audioCtx = null;
     let mediaStream = null;
     let scriptProcessor = null;
-    let nextPlayTime = 0;
+    let voicePlayers = Object.create(null);
+    let musicPlayers = Object.create(null);
 
     // State Studio Voice DSP Default
     let hpfPrevIn = 0.0;
@@ -451,7 +464,7 @@
         btnEnter.onclick = function () {
           const name = document.getElementById("et-name").value.trim();
           if (!name) {
-            announceVoiceOver("Mohon isi nama Anda terlebih dahulu.");
+            announceVoiceOver("Mohon isi nama Anda terlebih dahulu.", true);
             document.getElementById("et-name").focus();
             return;
           }
@@ -485,7 +498,7 @@
 
         row.appendChild(mkSmallBtn("Salin kode", "Salin kode ruang " + room.label, "#21262D", function () {
           try { navigator.clipboard.writeText(room.code); } catch (_) {}
-          announceVoiceOver("Kode ruang " + room.label + ", " + room.code + ", disalin.");
+          announceVoiceOver("Kode ruang " + room.label + ", " + room.code + ", disalin.", true);
         }));
         row.appendChild(mkSmallBtn("Ubah nama", "Ubah nama ruang " + room.label, "#21262D", function () {
           const nl = prompt("Ubah nama ruang (" + room.code + "):", room.label);
@@ -493,7 +506,7 @@
             room.label = nl.trim() || ("Ruang " + room.code);
             saveProfile();
             renderSavedRooms();
-            announceVoiceOver("Nama ruang diubah menjadi " + room.label);
+            announceVoiceOver("Nama ruang diubah menjadi " + room.label, true);
           }
         }));
         row.appendChild(mkSmallBtn("Hapus", "Hapus ruang " + room.label, "#6E1E1E", function () {
@@ -502,7 +515,7 @@
             createdRoomsByMe.delete(room.code);
             saveProfile();
             renderSavedRooms();
-            announceVoiceOver("Ruang " + room.label + " dihapus.");
+            announceVoiceOver("Ruang " + room.label + " dihapus.", true);
           }
         }));
         wrap.appendChild(row);
@@ -518,20 +531,28 @@
       } catch (_) {}
     }
 
+    // Tanpa TTS buatan. Status selalu ditulis di layar; hanya pesan chat dan hal penting
+    // (speakScreenReader = true) yang dibacakan oleh VoiceOver bawaan iPhone.
+    let srQueue = [];
+    let srTimer = null;
     function announceVoiceOver(text, speakScreenReader) {
-      // Tanpa TTS buatan (speechSynthesis dihapus): hanya perbarui aria-live saat pesan chat baru masuk
-      // agar VoiceOver bawaan iPhone membacakan pesan secara otomatis!
       const b = document.getElementById("live-banner");
-      if (b) {
-        if (speakScreenReader) {
-          b.setAttribute("aria-live", "assertive");
-          b.textContent = "";
-          setTimeout(() => { b.textContent = text; }, 30);
-        } else {
-          b.setAttribute("aria-live", "off");
-          b.textContent = text;
-        }
-      }
+      if (b) b.textContent = text;
+      if (!speakScreenReader) return;
+      srQueue.push(text);
+      if (!srTimer) srTimer = setTimeout(flushScreenReader, 60);
+    }
+
+    function flushScreenReader() {
+      const live = document.getElementById("sr-live");
+      const text = srQueue.join(". ");
+      srQueue = [];
+      live.textContent = "";
+      setTimeout(() => { live.textContent = text; }, 40);
+      srTimer = setTimeout(() => {
+        srTimer = null;
+        if (srQueue.length) flushScreenReader();
+      }, 900);
     }
 
     let presenceHeartbeatTimer = null;
@@ -561,12 +582,37 @@
 
     function showScreen(id) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-      document.getElementById(id).classList.add("active");
+      const scr = document.getElementById(id);
+      scr.classList.add("active");
       window.scrollTo(0, 0);
+      const h = scr.querySelector("h1");
+      if (h) h.focus();
+    }
+
+    let modalOpener = null;
+    function setBackgroundHidden(hidden) {
+      document.querySelectorAll(".screen").forEach(s => {
+        s.inert = hidden;
+        if (hidden) s.setAttribute("aria-hidden", "true"); else s.removeAttribute("aria-hidden");
+      });
+    }
+
+    function openModal(id) {
+      modalOpener = document.activeElement;
+      const m = document.getElementById(id);
+      m.classList.add("active");
+      setBackgroundHidden(true);
+      const h = m.querySelector("h2");
+      if (h) h.focus();
     }
 
     function closeModal(id) {
-      document.getElementById(id).classList.remove("active");
+      const m = document.getElementById(id);
+      if (!m.classList.contains("active")) return;
+      m.classList.remove("active");
+      setBackgroundHidden(false);
+      if (modalOpener && document.contains(modalOpener)) modalOpener.focus();
+      modalOpener = null;
     }
 
     function generateGoogleMeetCode() {
@@ -582,13 +628,13 @@
     function openNewMeetingSheet() {
       const name = document.getElementById("et-name").value.trim();
       if (!name) {
-        announceVoiceOver("Mohon isi nama Anda terlebih dahulu.");
+        announceVoiceOver("Mohon isi nama Anda terlebih dahulu.", true);
         document.getElementById("et-name").focus();
         return;
       }
       currentDisplayName = name;
       saveProfile();
-      document.getElementById("modal-new-meeting").classList.add("active");
+      openModal("modal-new-meeting");
     }
 
     function startInstantNewMeeting() {
@@ -624,12 +670,12 @@
       const name = document.getElementById("et-name").value.trim();
       const code = normalizeCode(document.getElementById("et-code").value);
       if (!name) {
-        announceVoiceOver("Mohon isi nama Anda terlebih dahulu.");
+        announceVoiceOver("Mohon isi nama Anda terlebih dahulu.", true);
         document.getElementById("et-name").focus();
         return;
       }
       if (!code) {
-        announceVoiceOver("Mohon masukkan kode rapat terlebih dahulu.");
+        announceVoiceOver("Mohon masukkan kode rapat terlebih dahulu.", true);
         document.getElementById("et-code").focus();
         return;
       }
@@ -669,7 +715,7 @@
         navigator.share({ title: "Meet Cruu", text: text }).catch(function () {});
       } else if (navigator.clipboard) {
         navigator.clipboard.writeText(currentRoomCode);
-        announceVoiceOver("Kode rapat " + currentRoomCode + " disalin.");
+        announceVoiceOver("Kode rapat " + currentRoomCode + " disalin.", true);
       }
     }
 
@@ -677,11 +723,15 @@
     // RUANG RAPAT & KOMUNIKASI REAL-TIME LINTAS PLATFORM
     // =========================================================================
     function enterMeetingNow() {
+      if (isRunning) return;
       isMicMuted = greenroomMicMuted;
       isRunning = true;
-      participants = {};
+      participants = Object.create(null);
       chatMessages = [];
-      lastPlayedSeqByPeer = {};
+      lastPlayedSeqByPeer = Object.create(null);
+      voicePlayers = Object.create(null);
+      musicPlayers = Object.create(null);
+      everConnected = false;
 
       participants[localPeerId] = {
         id: localPeerId,
@@ -704,18 +754,43 @@
       startMqttWebSocketEngine();
       startPresenceHeartbeat();
 
-      playEarcon("Yn3.wav");
-      announceVoiceOver(
-        currentIsHost
-          ? "Terhubung ke rapat " + currentRoomCode + " sebagai penyelenggara rapat."
-          : "Terhubung ke rapat " + currentRoomCode + "."
-      );
+      announceVoiceOver("Menyambungkan ke rapat " + currentRoomCode + "...");
+      clearTimeout(connectTimer);
+      connectTimer = setTimeout(() => {
+        if (isRunning && !everConnected) {
+          announceVoiceOver("Belum bisa tersambung ke rapat. Periksa internet Anda. Aplikasi terus mencoba.", true);
+        }
+      }, 8000);
+    }
+
+    function onSignalReady() {
+      if (!isRunning) return;
+      clearTimeout(connectTimer);
+      broadcastSignal("JOIN", "");
+      if (!everConnected) {
+        everConnected = true;
+        playEarcon("Yn3.wav");
+        announceVoiceOver(
+          currentIsHost
+            ? "Terhubung ke rapat " + currentRoomCode + " sebagai penyelenggara rapat."
+            : "Terhubung ke rapat " + currentRoomCode + "."
+        );
+      } else {
+        announceVoiceOver("Tersambung kembali ke rapat.", true);
+      }
+    }
+
+    function onSignalDown() {
+      if (isRunning && everConnected) {
+        announceVoiceOver("Sambungan ke rapat terputus. Sedang menyambung ulang.", true);
+      }
     }
 
     function leaveMeeting() {
       broadcastSignal("LEAVE", "");
       isRunning = false;
-      try { if (wsClient) { wsClient.close(); wsClient = null; } } catch (_) {}
+      clearTimeout(connectTimer);
+      closeLinks();
       stopWebAudio48kEngine();
       playEarcon("rOP.ogg");
       announceVoiceOver("Anda keluar dari panggilan rapat.");
@@ -723,7 +798,16 @@
     }
 
     function toggleMeetingMic() {
-      isMicMuted = !isMicMuted;
+      if (isMicMuted && !mediaStream) {
+        startMicrophone(true);
+        return;
+      }
+      setMicMuted(!isMicMuted);
+    }
+
+    function setMicMuted(muted) {
+      isMicMuted = muted;
+      voiceFill = 0;
       if (participants[localPeerId]) participants[localPeerId].isMuted = isMicMuted;
       broadcastSignal("MIC", "");
       playEarcon(isMicMuted ? "vP6.wav" : "JZN.wav");
@@ -767,6 +851,7 @@
       const first = q[0];
       first.isHandRaised = false;
       first.handRaisedTimestamp = 0;
+      broadcastSignal("HOST_INVITE_ID", first.id);
       broadcastSignal("HOST_INVITE_SPEAK", first.name);
       playEarcon("Vf6.wav");
       announceVoiceOver("Penyelenggara mempersilakan " + first.name + " untuk berbicara.");
@@ -784,44 +869,66 @@
 
     function openChatDialog() {
       renderChatList();
-      document.getElementById("modal-chat").classList.add("active");
+      openModal("modal-chat");
     }
 
     function sendChatMsg() {
       const et = document.getElementById("et-chat");
       const txt = et.value.trim();
       if (!txt) return;
-      chatMessages.push({ senderName: currentDisplayName + " (Anda)", text: txt, ts: Date.now() });
+      if (!broadcastSignal("CHAT", txt)) {
+        announceVoiceOver("Pesan belum terkirim karena sambungan terputus. Coba lagi sebentar.", true);
+        return;
+      }
       et.value = "";
-      broadcastSignal("CHAT", txt);
-      renderChatList();
+      addChatMessage(currentDisplayName + " (Anda)", txt);
       refreshMeetingUI();
       announceVoiceOver("Pesan terkirim: " + txt);
     }
 
+    // Nama dan isi pesan datang dari orang lain, jadi selalu ditulis sebagai teks biasa.
+    function appendListItem(box, boldText, text) {
+      const d = document.createElement("div");
+      d.className = "list-item";
+      if (boldText) {
+        const b = document.createElement("strong");
+        b.textContent = boldText;
+        d.appendChild(b);
+      }
+      d.appendChild(document.createTextNode(text));
+      box.appendChild(d);
+    }
+
+    function addChatMessage(senderName, text) {
+      chatMessages.push({ senderName: senderName, text: text, ts: Date.now() });
+      const box = document.getElementById("chat-list");
+      if (chatMessages.length === 1) box.textContent = "";
+      appendListItem(box, senderName + ":", " " + text);
+    }
+
     function renderChatList() {
       const box = document.getElementById("chat-list");
+      box.textContent = "";
       if (chatMessages.length === 0) {
-        box.innerHTML = '<div class="list-item">Belum ada pesan. Setiap pesan baru otomatis dibacakan oleh VoiceOver.</div>';
+        appendListItem(box, "", "Belum ada pesan. Setiap pesan baru otomatis dibacakan oleh VoiceOver.");
         return;
       }
-      box.innerHTML = chatMessages.map(m =>
-        '<div class="list-item"><strong>' + m.senderName + ':</strong> ' + m.text + '</div>'
-      ).join("");
+      chatMessages.forEach(m => appendListItem(box, m.senderName + ":", " " + m.text));
     }
 
     function openPeopleDialog() {
       const sorted = getSortedParticipants();
       document.getElementById("people-title").textContent = "Orang dalam panggilan (" + sorted.length + ")";
       const box = document.getElementById("people-list");
-      box.innerHTML = sorted.map(p => {
+      box.textContent = "";
+      sorted.forEach(p => {
         const hostTag = p.isHost ? " (Penyelenggara)" : "";
         const meTag = p.isLocal ? " (Anda)" : "";
         const micTag = p.isMuted ? " • Bisu" : " • Mikrofon Aktif";
         const handTag = p.isHandRaised ? (" • ANGKAT TANGAN (Antrean " + getHandQueuePos(p.id) + ")") : "";
-        return '<div class="list-item">' + p.name + meTag + hostTag + micTag + handTag + '</div>';
-      }).join("");
-      document.getElementById("modal-people").classList.add("active");
+        appendListItem(box, "", p.name + meTag + hostTag + micTag + handTag);
+      });
+      openModal("modal-people");
     }
 
     function getHandQueue() {
@@ -879,72 +986,164 @@
     // =========================================================================
     // KONEKSI MQTT WEBSOCKET MURNI KE BROKER.EMQX.IO (TERHUBUNG KE ANDROID & PC)
     // =========================================================================
-    function startMqttWebSocketEngine() {
-      const sigTopic = "meetcruu/v2/sig/" + currentRoomCode;
-      const audTopic = "meetcruu/v2/aud/" + currentRoomCode;
-
-      try {
-        wsClient = new WebSocket(CLOUD_WS_URL, "mqtt");
-        wsClient.binaryType = "arraybuffer";
-
-        wsClient.onopen = function () {
-          const clientId = "mcios_" + localPeerId + "_" + (Date.now() % 10000);
-          wsClient.send(buildMqttConnect(clientId));
-          setTimeout(function () {
-            if (wsClient && wsClient.readyState === 1) {
-              wsClient.send(buildMqttSubscribe(1, sigTopic));
-              wsClient.send(buildMqttSubscribe(2, audTopic));
-              broadcastSignal("JOIN", "");
-            }
-          }, 250);
+    // Satu sambungan ke server: menyambung ulang sendiri, ping rutin, dan bisa membaca
+    // beberapa paket MQTT dalam satu kiriman (atau satu paket yang terpotong).
+    class MqttLink {
+      constructor(tag, topics, onPayload, onReady, onDown) {
+        this.tag = tag; this.topics = topics;
+        this.onPayload = onPayload; this.onReady = onReady; this.onDown = onDown;
+        this.closed = false; this.ready = false; this.ws = null; this.retry = null;
+        this.connect();
+        this.timer = setInterval(() => this.tick(), 5000);
+      }
+      connect() {
+        clearTimeout(this.retry);
+        this.retry = null;
+        if (this.closed) return;
+        this.ready = false;
+        this.buf = new Uint8Array(0);
+        this.lastRx = this.lastPing = Date.now();
+        let ws;
+        try { ws = new WebSocket(CLOUD_WS_URL, "mqtt"); } catch (_) { this.scheduleRetry(); return; }
+        this.ws = ws;
+        ws.binaryType = "arraybuffer";
+        ws.onopen = () => {
+          if (this.ws !== ws) return;
+          ws.send(buildMqttConnect("mcios_" + this.tag + "_" + localPeerId + "_" + Math.random().toString(36).slice(2, 8)));
         };
-
-        wsClient.onmessage = function (evt) {
-          const bytes = new Uint8Array(evt.data);
-          if (bytes.length < 4) return;
-          const pktType = (bytes[0] >> 4) & 0x0F;
-          if (pktType === 3) {
-            let idx = 1;
-            let mult = 1;
-            let remLen = 0;
-            let eb;
-            do {
-              eb = bytes[idx++];
-              remLen += (eb & 127) * mult;
-              mult *= 128;
-            } while ((eb & 128) !== 0 && idx < bytes.length);
-
-            const topicLen = (bytes[idx] << 8) | bytes[idx + 1];
-            idx += 2;
-            const topic = new TextDecoder().decode(bytes.subarray(idx, idx + topicLen));
-            idx += topicLen;
-            const payload = bytes.subarray(idx);
-
-            if (topic === sigTopic) {
-              const rawSig = new TextDecoder().decode(payload);
-              handleIncomingSignal(rawSig);
-            } else if (topic === audTopic) {
-              handleIncomingAudioPacket(payload);
-            }
+        ws.onmessage = evt => { if (this.ws === ws) this.feed(new Uint8Array(evt.data)); };
+        ws.onclose = () => { if (this.ws === ws) this.drop(); };
+        ws.onerror = () => {};
+      }
+      drop() {
+        const ws = this.ws;
+        const wasReady = this.ready;
+        this.ws = null;
+        this.ready = false;
+        try { if (ws) ws.close(); } catch (_) {}
+        if (this.closed) return;
+        if (wasReady && this.onDown) this.onDown();
+        this.scheduleRetry();
+      }
+      scheduleRetry() {
+        if (!this.closed && !this.retry) this.retry = setTimeout(() => this.connect(), 2500);
+      }
+      tick() {
+        if (!this.ws) return;
+        const now = Date.now();
+        // Balasan ping datang tiap 15 detik; 40 detik tanpa data berarti sambungan sudah mati.
+        if (now - this.lastRx > (this.ready ? 40000 : 12000)) { this.drop(); return; }
+        if (this.ready && now - this.lastPing >= 15000) {
+          this.lastPing = now;
+          this.raw(new Uint8Array([0xC0, 0x00]));
+        }
+      }
+      raw(pkt) {
+        try { this.ws.send(pkt); return true; } catch (_) { return false; }
+      }
+      publish(topic, payload) {
+        if (!this.ready || !this.ws || this.ws.readyState !== 1) return false;
+        return this.raw(buildMqttPublish(topic, payload));
+      }
+      feed(chunk) {
+        this.lastRx = Date.now();
+        let b = chunk;
+        if (this.buf.length) {
+          b = new Uint8Array(this.buf.length + chunk.length);
+          b.set(this.buf, 0);
+          b.set(chunk, this.buf.length);
+        }
+        let pos = 0;
+        while (pos < b.length) {
+          let i = pos + 1, mult = 1, len = 0, done = false;
+          while (i < b.length) {
+            const eb = b[i++];
+            len += (eb & 127) * mult;
+            mult *= 128;
+            if ((eb & 128) === 0) { done = true; break; }
           }
-        };
-      } catch (_) {}
+          if (!done || i + len > b.length) break;
+          const type = b[pos] >> 4;
+          const body = b.subarray(i, i + len);
+          pos = i + len;
+          try { this.packet(type, body); } catch (_) {}
+          if (this.closed || !this.ws) return;
+        }
+        this.buf = b.slice(pos);
+      }
+      packet(type, body) {
+        if (type === 2) {
+          if (body[1] !== 0) { this.drop(); return; }
+          if (!this.topics.length) { this.markReady(); return; }
+          this.topics.forEach((t, i) => this.raw(buildMqttSubscribe(i + 1, t)));
+        } else if (type === 9) {
+          if (!this.ready) this.markReady();
+        } else if (type === 3 && this.onPayload) {
+          const tl = (body[0] << 8) | body[1];
+          this.onPayload(new TextDecoder().decode(body.subarray(2, 2 + tl)), body.subarray(2 + tl));
+        }
+      }
+      markReady() {
+        this.ready = true;
+        if (this.onReady) this.onReady();
+      }
+      close() {
+        if (this.closed) return;
+        this.closed = true;
+        clearInterval(this.timer);
+        clearTimeout(this.retry);
+        if (this.ws) {
+          if (this.ready) this.raw(new Uint8Array([0xE0, 0x00]));
+          try { this.ws.close(); } catch (_) {}
+        }
+        this.ready = false;
+      }
     }
 
+    function startMqttWebSocketEngine() {
+      closeLinks();
+      const sigTopic = "meetcruu/v2/sig/" + currentRoomCode;
+      const audTopic = "meetcruu/v2/aud/" + currentRoomCode;
+      sigLink = new MqttLink("s", [sigTopic, audTopic], (topic, payload) => {
+        if (!isRunning) return;
+        if (topic === sigTopic) handleIncomingSignal(new TextDecoder().decode(payload));
+        else if (topic === audTopic) handleIncomingAudioPacket(payload);
+      }, onSignalReady, onSignalDown);
+      voiceLinks = [new MqttLink("a", []), new MqttLink("b", [])];
+    }
+
+    function closeLinks() {
+      if (sigLink) sigLink.close();
+      voiceLinks.forEach(l => l.close());
+      sigLink = null;
+      voiceLinks = [];
+    }
+
+    // Begitu iPhone kembali ke aplikasi atau internet pulih, langsung sambung ulang.
+    function wakeUpMeeting() {
+      if (!isRunning) return;
+      resumeAudio();
+      [sigLink].concat(voiceLinks).forEach(l => { if (l && !l.ws) l.connect(); });
+    }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) wakeUpMeeting(); });
+    window.addEventListener("online", wakeUpMeeting);
+    window.addEventListener("pageshow", wakeUpMeeting);
+    window.addEventListener("pagehide", () => { if (isRunning) broadcastSignal("LEAVE", ""); });
+    document.addEventListener("touchend", () => { if (isRunning) resumeAudio(); }, { passive: true });
+
     function broadcastSignal(type, payload) {
-      if (!wsClient || wsClient.readyState !== 1) return;
+      if (!sigLink) return false;
       const loc = participants[localPeerId];
       const hand = loc && loc.isHandRaised;
       const msg = currentRoomCode + "\t"
         + localPeerId + "\t"
-        + currentDisplayName + "\t"
+        + currentDisplayName.replace(/\t/g, " ") + "\t"
         + (currentIsHost ? "1" : "0") + "\t"
         + (isMicMuted ? "1" : "0") + "\t"
         + (hand ? "1" : "0") + "\t"
         + type + "\t"
         + (payload || "");
-      const data = new TextEncoder().encode(msg);
-      wsClient.send(buildMqttPublish("meetcruu/v2/sig/" + currentRoomCode, data));
+      return sigLink.publish("meetcruu/v2/sig/" + currentRoomCode, new TextEncoder().encode(msg));
     }
 
     function handleIncomingSignal(raw) {
@@ -959,7 +1158,9 @@
       const type = parts[6];
       const payload = parts.slice(7).join("\t");
 
-      if (pktRoom !== currentRoomCode || peerId === localPeerId) return;
+      if (pktRoom !== currentRoomCode || !peerId || peerId === localPeerId) return;
+      // Perintah penyelenggara dari peserta biasa diabaikan
+      if (type.startsWith("HOST_") && !peerIsHost) return;
 
       if (type === "LEAVE") {
         if (participants[peerId]) {
@@ -971,10 +1172,12 @@
         return;
       }
 
-      // Hapus duplikat/peserta hantu dengan nama yang sama
+      // Hapus sesi lama dengan nama yang sama, tetapi hanya kalau memang sudah tidak ada kabarnya.
+      // Dua orang yang kebetulan bernama sama tetap dihitung dua orang.
       Object.keys(participants).forEach(id => {
         const ex = participants[id];
-        if (ex && !ex.isLocal && id !== peerId && ex.name.toLowerCase() === peerName.toLowerCase()) {
+        if (ex && !ex.isLocal && id !== peerId && ex.lastSeen < Date.now() - 12000
+            && ex.name.toLowerCase() === peerName.toLowerCase()) {
           delete participants[id];
         }
       });
@@ -997,6 +1200,10 @@
       p.isHost = peerIsHost;
       p.isMuted = peerIsMuted;
       p.lastSeen = Date.now();
+      if (type !== "HAND" && p.isHandRaised !== peerHand) {
+        p.isHandRaised = peerHand;
+        p.handRaisedTimestamp = peerHand ? Date.now() : 0;
+      }
 
       if (type === "JOIN") {
         if (isNew) {
@@ -1023,29 +1230,28 @@
           }
         }
       } else if (type === "CHAT") {
-        chatMessages.push({ senderName: peerName, text: payload, ts: Date.now() });
-        renderChatList();
+        addChatMessage(peerName, payload);
         playEarcon("3kJ.wav");
         announceVoiceOver("Pesan dari " + peerName + ": " + payload, true);
       } else if (type === "HOST_MUTE_ALL") {
-        if (!currentIsHost && !isMicMuted) {
+        const mutedNow = !currentIsHost && !isMicMuted;
+        if (mutedNow) {
           isMicMuted = true;
           if (participants[localPeerId]) participants[localPeerId].isMuted = true;
+          broadcastSignal("MIC", "");
         }
         playEarcon("Vf6.wav");
-        announceVoiceOver("Penyelenggara " + peerName + " membisukan semua peserta.");
+        announceVoiceOver("Penyelenggara " + peerName + " membisukan semua peserta.", mutedNow);
+      } else if (type === "HOST_INVITE_ID") {
+        lastInviteIdAt = Date.now();
+        applyInvite(payload);
       } else if (type === "HOST_INVITE_SPEAK") {
-        const isMe = payload.toLowerCase() === currentDisplayName.toLowerCase();
-        Object.values(participants).forEach(item => {
-          if (item.name.toLowerCase() === payload.toLowerCase()) {
-            item.isHandRaised = false;
-            item.handRaisedTimestamp = 0;
-          }
-        });
-        playEarcon("Vf6.wav");
-        announceVoiceOver(isMe
-          ? "Penyelenggara mempersilakan Anda berbicara sekarang."
-          : "Penyelenggara mempersilakan " + payload + " untuk berbicara.");
+        // Versi baru sudah mengirim HOST_INVITE_ID; yang ini hanya untuk penyelenggara versi lama.
+        if (Date.now() - lastInviteIdAt > 4000) {
+          const match = getHandQueue().find(x => x.name.toLowerCase() === payload.toLowerCase())
+            || Object.values(participants).find(x => x.name.toLowerCase() === payload.toLowerCase());
+          if (match) applyInvite(match.id);
+        }
       } else if (type === "HOST_LOWER_ALL_HANDS") {
         Object.values(participants).forEach(item => { item.isHandRaised = false; item.handRaisedTimestamp = 0; });
         playEarcon("sTo.ogg");
@@ -1055,19 +1261,49 @@
       refreshMeetingUI();
     }
 
+    function applyInvite(targetId) {
+      const target = participants[targetId];
+      if (!target) return;
+      target.isHandRaised = false;
+      target.handRaisedTimestamp = 0;
+      playEarcon("Vf6.wav");
+      if (target.isLocal) announceVoiceOver("Penyelenggara mempersilakan Anda berbicara sekarang.", true);
+      else announceVoiceOver("Penyelenggara mempersilakan " + target.name + " untuk berbicara.");
+    }
+
     // =========================================================================
     // ENGINE AUDIO 48 kHz FULLBAND + STUDIO VOICE DSP DI SAFARI IOS
     // =========================================================================
+    let voiceFrame = new Float32Array(FRAME_SAMPLES);
+    let voiceFill = 0;
+
+    function resumeAudio() {
+      [audioCtx, musicCtx].forEach(c => {
+        if (c && c.state !== "running" && c.state !== "closed") {
+          try { c.resume().catch(() => {}); } catch (_) {}
+        }
+      });
+    }
+
     function startWebAudio48kEngine() {
+      encPred = 0;
+      encIdx = 0;
+      voiceFill = 0;
       try {
-        encPred = 0;
-        encIdx = 0;
         const AC = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AC({ sampleRate: SAMPLE_RATE });
-        nextPlayTime = audioCtx.currentTime;
+        resumeAudio();
+      } catch (_) {}
+      startMicrophone(false);
+    }
 
+    // unmuteAfter: pengguna menekan tombol mikrofon untuk mengaktifkannya lagi
+    function startMicrophone(unmuteAfter) {
+      const ctx = audioCtx;
+      let ask;
+      try {
         // Mengikuti whatsapp-access-0.6.9 (pageBridge.js): rawMicrophone = true
-        navigator.mediaDevices.getUserMedia({
+        ask = navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: false,
             noiseSuppression: false,
@@ -1075,41 +1311,99 @@
             sampleRate: SAMPLE_RATE,
             channelCount: 1
           }
-        }).then(function (stream) {
-          mediaStream = stream;
-          const source = audioCtx.createMediaStreamSource(stream);
-          scriptProcessor = audioCtx.createScriptProcessor(1024, 1, 1);
-          source.connect(scriptProcessor);
-          scriptProcessor.connect(audioCtx.destination);
+        });
+      } catch (e) { ask = Promise.reject(e); }
+      ask.then(function (stream) {
+        if (!isRunning || audioCtx !== ctx || mediaStream) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        const source = ctx.createMediaStreamSource(stream);
+        scriptProcessor = ctx.createScriptProcessor(1024, 1, 1);
+        source.connect(scriptProcessor);
+        scriptProcessor.connect(ctx.destination);
+        scriptProcessor.onaudioprocess = e => captureVoice(e.inputBuffer.getChannelData(0));
+        mediaStream = stream;
+        stream.getTracks().forEach(t => {
+          t.onended = () => { if (mediaStream === stream) microphoneFailed(); };
+        });
+        if (unmuteAfter) setMicMuted(false);
+      }).catch(function () {
+        if (isRunning && audioCtx === ctx) microphoneFailed();
+      });
+    }
 
-          scriptProcessor.onaudioprocess = function (e) {
-            if (!isRunning || isMicMuted || !wsClient || wsClient.readyState !== 1) return;
-            const input = e.inputBuffer.getChannelData(0);
-            const adpcm = new Uint8Array(4 + Math.floor(input.length / 2));
-            adpcm[0] = encPred & 0xFF;
-            adpcm[1] = (encPred >> 8) & 0xFF;
-            adpcm[2] = encIdx & 0xFF;
-            adpcm[3] = 0;
+    function microphoneFailed() {
+      try { if (scriptProcessor) scriptProcessor.disconnect(); } catch (_) {}
+      scriptProcessor = null;
+      mediaStream = null;
+      isMicMuted = true;
+      if (participants[localPeerId]) participants[localPeerId].isMuted = true;
+      broadcastSignal("MIC", "");
+      refreshMeetingUI();
+      announceVoiceOver("Mikrofon tidak bisa dipakai, jadi orang lain tidak mendengar Anda. Izinkan mikrofon untuk Meet Cruu, lalu ketuk tombol Mikrofon.", true);
+    }
 
-            let outPos = 4;
-            for (let i = 0; i < input.length; i += 2) {
-              const s0 = Math.max(-32768, Math.min(32767, Math.floor(input[i] * 32767)));
-              const s1 = Math.max(-32768, Math.min(32767, Math.floor((input[i + 1] || 0) * 32767)));
-              const n0 = encodeAdpcmSample(s0);
-              const n1 = encodeAdpcmSample(s1);
-              adpcm[outPos++] = (n0 & 0x0F) | ((n1 & 0x0F) << 4);
-            }
+    function captureVoice(input) {
+      if (!isRunning || isMicMuted) return;
+      for (let i = 0; i < input.length; i++) {
+        voiceFrame[voiceFill++] = input[i];
+        if (voiceFill === FRAME_SAMPLES) {
+          voiceFill = 0;
+          sendVoiceFrame();
+        }
+      }
+    }
 
-            const seq = audioSeqCounter++;
-            const headBytes = new TextEncoder().encode(currentRoomCode + "|B|" + localPeerId + "|" + seq + "|");
-            const packet = new Uint8Array(headBytes.length + adpcm.length);
-            packet.set(headBytes, 0);
-            packet.set(adpcm, headBytes.length);
+    function sendVoiceFrame() {
+      const adpcm = new Uint8Array(4 + FRAME_SAMPLES / 2);
+      adpcm[0] = encPred & 0xFF;
+      adpcm[1] = (encPred >> 8) & 0xFF;
+      adpcm[2] = encIdx & 0xFF;
+      let outPos = 4;
+      for (let i = 0; i < FRAME_SAMPLES; i += 2) {
+        const s0 = Math.max(-32768, Math.min(32767, Math.floor(voiceFrame[i] * 32767)));
+        const s1 = Math.max(-32768, Math.min(32767, Math.floor(voiceFrame[i + 1] * 32767)));
+        const n0 = encodeAdpcmSample(s0);
+        const n1 = encodeAdpcmSample(s1);
+        adpcm[outPos++] = (n0 & 0x0F) | ((n1 & 0x0F) << 4);
+      }
+      const seq = audioSeqCounter++;
+      const headBytes = new TextEncoder().encode(currentRoomCode + "|B|" + localPeerId + "|" + seq + "|");
+      const packet = new Uint8Array(headBytes.length + adpcm.length);
+      packet.set(headBytes, 0);
+      packet.set(adpcm, headBytes.length);
 
-            wsClient.send(buildMqttPublish("meetcruu/v2/aud/" + currentRoomCode, packet));
-          };
-        }).catch(function () {});
-      } catch (_) {}
+      // Bergantian lewat dua sambungan, masing-masing hanya 6,25 paket per detik.
+      const topic = "meetcruu/v2/aud/" + currentRoomCode;
+      const first = voiceLinks[seq % 2], second = voiceLinks[(seq + 1) % 2];
+      const link = first && first.ready ? first : second;
+      if (link && link.ready && link.ws.bufferedAmount > 12000) return;
+      if (link) link.publish(topic, packet);
+    }
+
+    // Setiap orang punya antrean putar sendiri, jadi beberapa orang bisa bicara bersamaan.
+    function schedulePlayback(ctx, players, id, buf, prebuffer, maxLead) {
+      const now = ctx.currentTime;
+      let s = players[id];
+      if (!s) s = players[id] = { next: 0, minLead: 99, since: now, skip: 0 };
+      if (s.next < now + 0.004) { s.next = now + prebuffer; s.minLead = 99; s.since = now; s.skip = 0; }
+      if (s.skip > 0) { s.skip--; return; }
+      const lead = s.next - now;
+      if (lead > maxLead) return;
+      s.minLead = Math.min(s.minLead, lead);
+      if (now - s.since > 3) {
+        // Selama 3 detik selalu ada tumpukan berlebih: buang kelebihannya supaya jeda kembali kecil.
+        const extra = Math.floor((s.minLead - prebuffer) / buf.duration);
+        s.minLead = 99;
+        s.since = now;
+        if (extra > 0) { s.skip = extra - 1; return; }
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(s.next);
+      s.next += buf.duration;
     }
 
     function encodeAdpcmSample(sample) {
@@ -1131,18 +1425,18 @@
     }
 
     let musicCtx = null;
-    let musicNextPlayTime = 0;
 
     function stopWebAudio48kEngine() {
       try { if (scriptProcessor) { scriptProcessor.disconnect(); scriptProcessor = null; } } catch (_) {}
       try { if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; } } catch (_) {}
       try { if (audioCtx) { audioCtx.close(); audioCtx = null; } } catch (_) {}
       try { if (musicCtx) { musicCtx.close(); musicCtx = null; } } catch (_) {}
+      scriptProcessor = null; mediaStream = null; audioCtx = null; musicCtx = null;
     }
 
     function handleIncomingAudioPacket(bytes) {
       if (!audioCtx || !isRunning) return;
-      const headStr = new TextDecoder().decode(bytes.subarray(0, Math.min(64, bytes.length)));
+      const headStr = new TextDecoder().decode(bytes.subarray(0, Math.min(currentRoomCode.length + 40, bytes.length)));
       const voicePrefix = currentRoomCode + "|B|";
       const musicRawPrefix = currentRoomCode + "|M|";
       const musicStereoPrefix = currentRoomCode + "|S|";
@@ -1154,11 +1448,12 @@
       if (sep1 < 0) return;
       const senderId = headStr.substring(prefix.length, sep1);
       if (senderId === localPeerId) return;
+      if (participants[senderId]) participants[senderId].lastSeen = Date.now();
 
       const sep2 = headStr.indexOf("|", sep1 + 1);
       let seq = 0;
       let audioOffset = sep1 + 1;
-      if (sep2 > sep1 && sep2 < 52) {
+      if (sep2 > sep1 && sep2 - sep1 <= 11) {
         const parsedSeq = parseInt(headStr.substring(sep1 + 1, sep2), 10);
         if (!isNaN(parsedSeq)) seq = parsedSeq;
         audioOffset = sep2 + 1;
@@ -1175,7 +1470,6 @@
         if (!musicCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           musicCtx = new AC({ sampleRate: 48000 });
-          musicNextPlayTime = musicCtx.currentTime;
         }
         if (musicCtx.state === "suspended") musicCtx.resume().catch(() => {});
         let predL = (raw[1] << 8) | raw[0]; if (predL >= 32768) predL -= 65536;
@@ -1211,13 +1505,7 @@
           chL[i] = predL / 32768.0;
           chR[i] = predR / 32768.0;
         }
-        const mSrc = musicCtx.createBufferSource();
-        mSrc.buffer = mBuf;
-        mSrc.connect(musicCtx.destination);
-        const mNow = musicCtx.currentTime;
-        if (musicNextPlayTime < mNow) musicNextPlayTime = mNow + 0.140;
-        mSrc.start(musicNextPlayTime);
-        musicNextPlayTime += mBuf.duration;
+        schedulePlayback(musicCtx, musicPlayers, senderId, mBuf, 0.250, 1.5);
         return;
       }
 
@@ -1228,7 +1516,6 @@
         if (!musicCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           musicCtx = new AC({ sampleRate: 48000 });
-          musicNextPlayTime = musicCtx.currentTime;
         }
         if (musicCtx.state === "suspended") musicCtx.resume().catch(() => {});
         const mBuf = musicCtx.createBuffer(2, frameCount, 48000);
@@ -1239,13 +1526,7 @@
           chL[i] = dv.getInt16(i * 4, true) / 32768.0;
           chR[i] = dv.getInt16(i * 4 + 2, true) / 32768.0;
         }
-        const mSrc = musicCtx.createBufferSource();
-        mSrc.buffer = mBuf;
-        mSrc.connect(musicCtx.destination);
-        const mNow = musicCtx.currentTime;
-        if (musicNextPlayTime < mNow) musicNextPlayTime = mNow + 0.120;
-        mSrc.start(musicNextPlayTime);
-        musicNextPlayTime += mBuf.duration;
+        schedulePlayback(musicCtx, musicPlayers, senderId, mBuf, 0.250, 1.5);
         return;
       }
 
@@ -1280,13 +1561,7 @@
         }
       }
 
-      const src = audioCtx.createBufferSource();
-      src.buffer = audioBuf;
-      src.connect(audioCtx.destination);
-      const now = audioCtx.currentTime;
-      if (nextPlayTime < now) nextPlayTime = now + 0.080;
-      src.start(nextPlayTime);
-      nextPlayTime += audioBuf.duration;
+      schedulePlayback(audioCtx, voicePlayers, senderId, audioBuf, 0.120, 0.6);
     }
 
     // Helper pembungkus paket MQTT v3.1.1 biner
