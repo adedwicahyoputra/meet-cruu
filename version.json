@@ -1,7 +1,7 @@
 {
-  "versionCode": 17,
-  "versionName": "3.11.0",
-  "changelog": "Perbaikan total streaming Bot Musik Hi-Fi 48 kHz Stereo Lossless: menggunakan paket 125ms (8 paket/detik, 24 KB Raw PCM) sehingga 100% lolos batas kecepatan server Cloud tanpa ada paket yang dibuang, dengan buffer 32 KB di Android dan Windows.",
+  "versionCode": 18,
+  "versionName": "3.12.0",
+  "changelog": "Perbaikan kritis koneksi Bot Musik & lintas perangkat: mengunci server Cloud ke satu node tunggal (44.232.241.40) agar Android, Windows, dan Bot Musik selalu berada di server yang sama (100% paket audio 48 kHz Stereo Lossless langsung diterima tanpa nyasar antar-node).",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }
