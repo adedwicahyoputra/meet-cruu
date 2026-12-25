@@ -1,7 +1,7 @@
 {
-  "versionCode": 15,
-  "versionName": "3.9.0",
-  "changelog": "Dukungan Audio Musik Hi-Fi Lossless 48 kHz STEREO Tanpa Kompresi untuk Bot Musik Meet Cruu: jalur pemutar khusus Media Hi-Fi (48 kHz Stereo Raw 16-bit PCM) di Android, Windows, dan iPhone agar suara bot musik 100% jernih persis pemutar asli tanpa penurunan kualitas.",
+  "versionCode": 16,
+  "versionName": "3.10.0",
+  "changelog": "Mode Audio Media Stereo Penuh (MODE_NORMAL) di Android: suara Bot Musik 48 kHz Stereo Lossless dan suara peserta keluar jernih penuh (termasuk Bluetooth Stereo A2DP) tanpa filter telepon, sambil tetap mempertahankan mesin 48 kHz Fast Path & Jitter Cushion anti-putus-putus.",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }
