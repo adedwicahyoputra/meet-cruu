@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "3.10.0",
-  "changelog": "Mode Audio Media Stereo Penuh (MODE_NORMAL) di Android: suara Bot Musik 48 kHz Stereo Lossless dan suara peserta keluar jernih penuh (termasuk Bluetooth Stereo A2DP) tanpa filter telepon, sambil tetap mempertahankan mesin 48 kHz Fast Path & Jitter Cushion anti-putus-putus.",
+  "versionCode": 17,
+  "versionName": "3.11.0",
+  "changelog": "Perbaikan total streaming Bot Musik Hi-Fi 48 kHz Stereo Lossless: menggunakan paket 125ms (8 paket/detik, 24 KB Raw PCM) sehingga 100% lolos batas kecepatan server Cloud tanpa ada paket yang dibuang, dengan buffer 32 KB di Android dan Windows.",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }
