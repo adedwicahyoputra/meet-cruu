@@ -1,7 +1,7 @@
 {
-  "versionCode": 13,
-  "versionName": "3.7.0",
-  "changelog": "Fitur baru Ruang Rapat Permanen (Tersimpan): buat ruang dengan nama sendiri dan kode tetap sama selamanya sampai dihapus, cukup sekali ketuk untuk langsung masuk tanpa mengetik kode lagi, dilengkapi tombol Salin kode, Ubah nama, dan Hapus ruang di Android, Windows, dan iPhone.",
+  "versionCode": 14,
+  "versionName": "3.8.0",
+  "changelog": "Pembersihan ruang rapat lama dan penyempurnaan Ruang Rapat Permanen: Host dapat menentukan nama ruang dan kode tetap pilihan sendiri (tidak berubah-ubah), dan ruang permanen langsung tampil di bagian atas Beranda agar sekali ketuk langsung masuk tanpa mengetik kode lagi.",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }

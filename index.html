@@ -119,22 +119,22 @@
     <label class="field-label" for="et-name">Nama Anda di Rapat</label>
     <input type="text" id="et-name" placeholder="Ketik nama Anda" aria-label="Nama Anda di Rapat" />
 
-    <button
-      type="button"
-      class="btn btn-giant btn-blue"
-      aria-label="Rapat baru. Buat ruang rapat baru dan otomatis menjadi penyelenggara atau admin rapat."
-      onclick="openNewMeetingSheet()"
-    >
-      Rapat baru
-    </button>
-
-    <section id="saved-rooms-section" aria-label="Ruang rapat tersimpan" style="display:none; margin-top: 16px;">
-      <div class="field-label" style="margin-bottom: 4px;">Ruang rapat tersimpan (Ketuk langsung masuk)</div>
+    <section id="saved-rooms-section" aria-label="Ruang rapat permanen" style="display:none; margin-top: 8px; margin-bottom: 14px;">
+      <div class="field-label" style="margin-bottom: 4px;">Ruang rapat permanen (Ketuk langsung masuk)</div>
       <div style="color: #8B949E; font-size: 13px; margin-bottom: 8px;">
-        Ruang tetap tersimpan permanen dengan kode yang sama sampai Anda menghapusnya.
+        Kode ruang tetap sama. Cukup ketuk untuk langsung masuk tanpa mengetik kode lagi.
       </div>
       <div id="saved-rooms-list"></div>
     </section>
+
+    <button
+      type="button"
+      class="btn btn-giant btn-blue"
+      aria-label="Buat ruang rapat permanen dengan kode tetap yang tidak berubah-ubah, dan otomatis menjadi penyelenggara atau host."
+      onclick="openNewMeetingSheet()"
+    >
+      Buat ruang rapat permanen
+    </button>
 
     <label class="field-label" for="et-code" style="margin-top: 14px;">Atau gabung dengan kode rapat</label>
     <input type="text" id="et-code" placeholder="Contoh: abc-defg-hij" aria-label="Kode rapat untuk bergabung" />
@@ -370,8 +370,20 @@
     window.onload = function () {
       try {
         const savedName = localStorage.getItem("mc_ios_name") || "";
-        const savedRooms = JSON.parse(localStorage.getItem("mc_ios_rooms") || "[]");
         if (savedName) document.getElementById("et-name").value = savedName;
+
+        // Pembersihan satu kali ruang lama dari versi sebelumnya agar mulai bersih
+        if (!localStorage.getItem("mc_ios_rooms_reset_v38")) {
+          createdRoomsByMe.clear();
+          savedRoomsList = [];
+          localStorage.setItem("mc_ios_rooms", "[]");
+          localStorage.setItem("mc_ios_saved_rooms_v1", "[]");
+          localStorage.setItem("mc_ios_rooms_reset_v38", "1");
+          renderSavedRooms();
+          return;
+        }
+
+        const savedRooms = JSON.parse(localStorage.getItem("mc_ios_rooms") || "[]");
         savedRooms.forEach(r => createdRoomsByMe.add(r));
 
         const rawSaved = JSON.parse(localStorage.getItem("mc_ios_saved_rooms_v1") || "[]");
@@ -382,12 +394,6 @@
             isHost: !!r.isHost || createdRoomsByMe.has(normalizeCode(r.code))
           }));
         }
-        createdRoomsByMe.forEach(c => {
-          const nc = normalizeCode(c);
-          if (nc && !savedRoomsList.some(r => r.code === nc)) {
-            savedRoomsList.push({ code: nc, label: "Ruang " + nc, isHost: true });
-          }
-        });
         renderSavedRooms();
       } catch (_) {}
     };
@@ -560,9 +566,11 @@
 
     function startInstantNewMeeting() {
       closeModal("modal-new-meeting");
-      const customLabel = prompt("Beri nama ruang rapat (opsional, misal: Rapat Rutin). Ruang akan tersimpan permanen sampai dihapus:", "");
+      const customLabel = prompt("Nama ruang permanen (opsional, misal: Ruang Utama):", "");
       if (customLabel === null) return;
-      const code = generateGoogleMeetCode();
+      const customCodeRaw = prompt("Kode tetap pilihan sendiri (kosongkan untuk kode otomatis yang tidak berubah-ubah):", "");
+      if (customCodeRaw === null) return;
+      const code = normalizeCode(customCodeRaw) || generateGoogleMeetCode();
       currentRoomCode = code;
       currentIsHost = true;
       upsertSavedRoom(code, customLabel, true);
@@ -572,9 +580,11 @@
 
     function createAndShareNewMeeting() {
       closeModal("modal-new-meeting");
-      const customLabel = prompt("Beri nama ruang rapat (opsional, misal: Rapat Rutin). Ruang akan tersimpan permanen sampai dihapus:", "");
+      const customLabel = prompt("Nama ruang permanen (opsional, misal: Ruang Utama):", "");
       if (customLabel === null) return;
-      const code = generateGoogleMeetCode();
+      const customCodeRaw = prompt("Kode tetap pilihan sendiri (kosongkan untuk kode otomatis yang tidak berubah-ubah):", "");
+      if (customCodeRaw === null) return;
+      const code = normalizeCode(customCodeRaw) || generateGoogleMeetCode();
       currentRoomCode = code;
       currentIsHost = true;
       upsertSavedRoom(code, customLabel, true);
