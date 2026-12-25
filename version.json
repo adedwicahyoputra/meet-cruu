@@ -1,7 +1,7 @@
 {
-  "versionCode": 18,
-  "versionName": "3.12.0",
-  "changelog": "Perbaikan kritis koneksi Bot Musik & lintas perangkat: mengunci server Cloud ke satu node tunggal (44.232.241.40) agar Android, Windows, dan Bot Musik selalu berada di server yang sama (100% paket audio 48 kHz Stereo Lossless langsung diterima tanpa nyasar antar-node).",
+  "versionCode": 19,
+  "versionName": "3.13.0",
+  "changelog": "Audio Bot Musik 48 kHz STEREO HD Ringan (384 kbps / 4x lebih ringan dari raw PCM, mulus di HP & server Cloud) + tombol Mikrofon Bot (Aktif/Bisu) dan Tes Suara Bot (Nada Chime) langsung di jendela MeetCruuBot.",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }

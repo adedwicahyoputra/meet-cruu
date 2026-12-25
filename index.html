@@ -1102,10 +1102,12 @@
       if (!audioCtx || !isRunning) return;
       const headStr = new TextDecoder().decode(bytes.subarray(0, Math.min(64, bytes.length)));
       const voicePrefix = currentRoomCode + "|B|";
-      const musicPrefix = currentRoomCode + "|M|";
-      const isMusic = headStr.startsWith(musicPrefix);
-      if (!isMusic && !headStr.startsWith(voicePrefix)) return;
-      const prefix = isMusic ? musicPrefix : voicePrefix;
+      const musicRawPrefix = currentRoomCode + "|M|";
+      const musicStereoPrefix = currentRoomCode + "|S|";
+      const isStereoAdpcm = headStr.startsWith(musicStereoPrefix);
+      const isMusicRaw = headStr.startsWith(musicRawPrefix);
+      if (!isStereoAdpcm && !isMusicRaw && !headStr.startsWith(voicePrefix)) return;
+      const prefix = isStereoAdpcm ? musicStereoPrefix : (isMusicRaw ? musicRawPrefix : voicePrefix);
       const sep1 = headStr.indexOf("|", prefix.length);
       if (sep1 < 0) return;
       const senderId = headStr.substring(prefix.length, sep1);
@@ -1125,7 +1127,59 @@
         lastPlayedSeqByPeer[senderId] = seq;
       }
 
-      if (isMusic) {
+      if (isStereoAdpcm) {
+        const raw = bytes.subarray(audioOffset);
+        if (raw.length <= 8) return;
+        if (!musicCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          musicCtx = new AC({ sampleRate: 48000 });
+          musicNextPlayTime = musicCtx.currentTime;
+        }
+        if (musicCtx.state === "suspended") musicCtx.resume().catch(() => {});
+        let predL = (raw[1] << 8) | raw[0]; if (predL >= 32768) predL -= 65536;
+        let idxL = Math.min(88, raw[2]);
+        let predR = (raw[5] << 8) | raw[4]; if (predR >= 32768) predR -= 65536;
+        let idxR = Math.min(88, raw[6]);
+        const frames = raw.length - 8;
+        const mBuf = musicCtx.createBuffer(2, frames, 48000);
+        const chL = mBuf.getChannelData(0);
+        const chR = mBuf.getChannelData(1);
+        for (let i = 0; i < frames; i++) {
+          const b = raw[8 + i];
+          const nl = b & 0x0F;
+          let stepL = STEP_TABLE[idxL];
+          let vpL = stepL >> 3;
+          if (nl & 4) vpL += stepL;
+          if (nl & 2) vpL += (stepL >> 1);
+          if (nl & 1) vpL += (stepL >> 2);
+          predL = (nl & 8) ? (predL - vpL) : (predL + vpL);
+          if (predL > 32767) predL = 32767; else if (predL < -32768) predL = -32768;
+          idxL = Math.max(0, Math.min(88, idxL + INDEX_TABLE[nl]));
+
+          const nr = (b >> 4) & 0x0F;
+          let stepR = STEP_TABLE[idxR];
+          let vpR = stepR >> 3;
+          if (nr & 4) vpR += stepR;
+          if (nr & 2) vpR += (stepR >> 1);
+          if (nr & 1) vpR += (stepR >> 2);
+          predR = (nr & 8) ? (predR - vpR) : (predR + vpR);
+          if (predR > 32767) predR = 32767; else if (predR < -32768) predR = -32768;
+          idxR = Math.max(0, Math.min(88, idxR + INDEX_TABLE[nr]));
+
+          chL[i] = predL / 32768.0;
+          chR[i] = predR / 32768.0;
+        }
+        const mSrc = musicCtx.createBufferSource();
+        mSrc.buffer = mBuf;
+        mSrc.connect(musicCtx.destination);
+        const mNow = musicCtx.currentTime;
+        if (musicNextPlayTime < mNow) musicNextPlayTime = mNow + 0.140;
+        mSrc.start(musicNextPlayTime);
+        musicNextPlayTime += mBuf.duration;
+        return;
+      }
+
+      if (isMusicRaw) {
         const raw = bytes.subarray(audioOffset);
         const frameCount = Math.floor(raw.length / 4);
         if (frameCount <= 0) return;
