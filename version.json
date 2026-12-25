@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "3.8.0",
-  "changelog": "Pembersihan ruang rapat lama dan penyempurnaan Ruang Rapat Permanen: Host dapat menentukan nama ruang dan kode tetap pilihan sendiri (tidak berubah-ubah), dan ruang permanen langsung tampil di bagian atas Beranda agar sekali ketuk langsung masuk tanpa mengetik kode lagi.",
+  "versionCode": 15,
+  "versionName": "3.9.0",
+  "changelog": "Dukungan Audio Musik Hi-Fi Lossless 48 kHz STEREO Tanpa Kompresi untuk Bot Musik Meet Cruu: jalur pemutar khusus Media Hi-Fi (48 kHz Stereo Raw 16-bit PCM) di Android, Windows, dan iPhone agar suara bot musik 100% jernih persis pemutar asli tanpa penurunan kualitas.",
   "apkUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.apk",
   "exeUrl": "https://adedwicahyoputra.github.io/meet-cruu/MeetCruu.exe"
 }

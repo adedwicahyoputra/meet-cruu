@@ -1088,17 +1088,24 @@
       return nibble;
     }
 
+    let musicCtx = null;
+    let musicNextPlayTime = 0;
+
     function stopWebAudio48kEngine() {
       try { if (scriptProcessor) { scriptProcessor.disconnect(); scriptProcessor = null; } } catch (_) {}
       try { if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; } } catch (_) {}
       try { if (audioCtx) { audioCtx.close(); audioCtx = null; } } catch (_) {}
+      try { if (musicCtx) { musicCtx.close(); musicCtx = null; } } catch (_) {}
     }
 
     function handleIncomingAudioPacket(bytes) {
       if (!audioCtx || !isRunning) return;
       const headStr = new TextDecoder().decode(bytes.subarray(0, Math.min(64, bytes.length)));
-      const prefix = currentRoomCode + "|B|";
-      if (!headStr.startsWith(prefix)) return;
+      const voicePrefix = currentRoomCode + "|B|";
+      const musicPrefix = currentRoomCode + "|M|";
+      const isMusic = headStr.startsWith(musicPrefix);
+      if (!isMusic && !headStr.startsWith(voicePrefix)) return;
+      const prefix = isMusic ? musicPrefix : voicePrefix;
       const sep1 = headStr.indexOf("|", prefix.length);
       if (sep1 < 0) return;
       const senderId = headStr.substring(prefix.length, sep1);
@@ -1117,6 +1124,35 @@
         if (lastSeq > 0 && seq <= lastSeq && (lastSeq - seq) < 5000) return;
         lastPlayedSeqByPeer[senderId] = seq;
       }
+
+      if (isMusic) {
+        const raw = bytes.subarray(audioOffset);
+        const frameCount = Math.floor(raw.length / 4);
+        if (frameCount <= 0) return;
+        if (!musicCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          musicCtx = new AC({ sampleRate: 48000 });
+          musicNextPlayTime = musicCtx.currentTime;
+        }
+        if (musicCtx.state === "suspended") musicCtx.resume().catch(() => {});
+        const mBuf = musicCtx.createBuffer(2, frameCount, 48000);
+        const chL = mBuf.getChannelData(0);
+        const chR = mBuf.getChannelData(1);
+        const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+        for (let i = 0; i < frameCount; i++) {
+          chL[i] = dv.getInt16(i * 4, true) / 32768.0;
+          chR[i] = dv.getInt16(i * 4 + 2, true) / 32768.0;
+        }
+        const mSrc = musicCtx.createBufferSource();
+        mSrc.buffer = mBuf;
+        mSrc.connect(musicCtx.destination);
+        const mNow = musicCtx.currentTime;
+        if (musicNextPlayTime < mNow) musicNextPlayTime = mNow + 0.120;
+        mSrc.start(musicNextPlayTime);
+        musicNextPlayTime += mBuf.duration;
+        return;
+      }
+
       const adpcm = bytes.subarray(audioOffset);
       if (adpcm.length < 4) return;
 
